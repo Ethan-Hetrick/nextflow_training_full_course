@@ -13,8 +13,6 @@ nav:
   - Reference Articles:
       - Nextflow HPC Config File Usage Guide: nextflow-config-usage-guide.md
       - Navigating Strict Syntax in Nextflow 26: navigating-strict-syntax-nextflow-26.md
-  - Legacy:
-      - "Advanced Nextflow: Pipeline Development Workshop": advanced-nextflow.md
 
 theme:
   name: material
