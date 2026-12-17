@@ -608,19 +608,32 @@ srun --pty bash
 qlogin
 ```
 
-3. Install or load these pinned versions with Conda, or with [**environment modules**](# "Versioned software packages provided on an HPC system") if your cluster provides them:
+3. Install these pinned versions.
 
-```bash
-# Conda / Mamba
-conda create -n nf-training -c conda-forge -c bioconda nextflow=26.04.4 nf-core=4.0.2
-conda activate nf-training
+    Install Nextflow by following the [Nextflow installation guide](https://docs.seqera.io/nextflow/install). Nextflow requires Java 17 or later. The self-install steps are:
 
-# Or environment modules (names vary by system)
-module load nextflow/26.04.4 nf-core/4.0.2
-```
+    ```bash
+    curl -s https://get.nextflow.io | bash
+    chmod +x nextflow
+    mkdir -p $HOME/.local/bin/
+    mv nextflow $HOME/.local/bin/
+    export NXF_VER='26.04.4'   # Run the tested Nextflow version
+    ```
+
+    Ensure `$HOME/.local/bin` is on your `PATH` (e.g. add `export PATH="$PATH:$HOME/.local/bin"` to `~/.bashrc`). `NXF_VER` makes the launcher download and run the pinned version.
+
+    Install nf-core tools by following the [nf-core tools installation guide](https://nf-co.re/docs/get_started/environment_setup/nf-core-tools), for example with pip in a Python (3.8+) virtual environment:
+
+    ```bash
+    python3 -m venv ~/venvs/nf-core
+    source ~/venvs/nf-core/bin/activate
+    pip install nf-core==4.0.2
+    ```
+
+    If your cluster provides [**environment modules**](# "Versioned software packages provided on an HPC system"), `module load nextflow/26.04.4 nf-core/4.0.2` is an alternative. Module names and available versions vary by system; run `module avail nextflow` to list them.
 
 !!! danger "Warning"
-    Using different versions may prevent the examples from working as intended.
+    This training was created and tested with Nextflow v26.04.4 and nf-core tools 4.0.2. Using different versions may prevent the examples from working as intended.
 
 ### 1A: Define the Pipeline Data Flow
 
@@ -632,7 +645,7 @@ Every pipeline project should begin with a simple [**workflow schematic**](# "A 
 
 ```bash
 # Activate pinned nf-core tools (or: module load nf-core/4.0.2)
-conda activate nf-training
+source ~/venvs/nf-core/bin/activate
 
 # Launch nf-core create interface
 nf-core pipelines create
@@ -685,34 +698,13 @@ directory and write its output to a distinct directory under `testing/`.
 
 ### 1C: Configure Test Data and the Test Profile
 
-Download public test data from [nf-core/test-datasets](https://github.com/nf-core/test-datasets/tree/viralrecon) for the new `test` profile: four paired-end SARS-CoV-2 samples and the MN908947.3 reference genome.
+The `test` profile uses public test data from [nf-core/test-datasets](https://github.com/nf-core/test-datasets/tree/viralrecon): four paired-end SARS-CoV-2 samples and the MN908947.3 reference genome. Nothing needs to be downloaded. Nextflow automatically stages remote files referenced by URL (e.g. `https://`) into the work directory when a task needs them.
+
+Create a test samplesheet that points to the raw GitHub URLs of the FASTQ files:
 
 ```bash
-base='https://raw.githubusercontent.com/nf-core/test-datasets/viralrecon'
-mkdir -p test-data/viralmetagenome_full test-data/genomes
-
-for id in SRR11140744 SRR11140746 SRR11140748 SRR11140750; do
-    for read in R1 R2; do
-        curl -fsSL -o "test-data/viralmetagenome_full/${id}_${read}.fastq.gz" \
-            "${base}/illumina/sispa/${id}_${read}.fastq.gz"
-    done
-done
-
-curl -fsSL "${base}/genome/MN908947.3/GCA_009858895.3_ASM985889v3_genomic.200409.fna.gz" \
-    | gunzip > test-data/genomes/MN908947.3.fasta
-```
-
-!!! note "Following Along With Git"
-    If you are tracking the workshop pipeline with Git, add the downloaded test data to `.gitignore` so it is not tracked:
-
-    ```bash
-    printf '%s\n' 'test-data/' >> .gitignore
-    ```
-
-Create a test samplesheet:
-
-```bash
-{ printf '%s\n' 'sample,fastq_1,fastq_2' >&3; for R1 in $(find test-data/ -type f -name '*_R1*'); do R2=${R1/_R1/_R2}; id=$(basename -s _R1.fastq.gz -- "$R1"); printf '%s,%s,%s\n' "$id" "$R1" "$R2" >&3; done; } 3>assets/samplesheet_test.csv
+base='https://raw.githubusercontent.com/nf-core/test-datasets/viralrecon/illumina/sispa'
+{ printf '%s\n' 'sample,fastq_1,fastq_2' >&3; for id in SRR11140744 SRR11140746 SRR11140748 SRR11140750; do printf '%s,%s,%s\n' "$id" "${base}/${id}_R1.fastq.gz" "${base}/${id}_R2.fastq.gz" >&3; done; } 3>assets/samplesheet_test.csv
 ```
 
 !!! note "Generate Clean CSV Files"
@@ -745,18 +737,20 @@ params {
     config_profile_description = 'Minimal test dataset to check pipeline function'
 
     // Input data
-    input     = 'assets/samplesheet_test.csv'
-    reference = params.pipelines_testdata_base_path + 'genomes/MN908947.3.fasta'
+    input     = "${projectDir}/assets/samplesheet_test.csv"
+    reference = 'https://raw.githubusercontent.com/nf-core/test-datasets/viralrecon/genome/MN908947.3/primer_schemes/artic/nCoV-2019/V1200/nCoV-2019.reference.fasta'
 }
 ```
+
+!!! note "Remote Test Data"
+    `${projectDir}` resolves the samplesheet relative to the pipeline directory, so the profile works from any launch directory. Remote inputs require network access from the node that runs Nextflow; staged copies are cached in the work directory and reused with `-resume`.
 
 Run the pipeline from the project directory:
 
 ```bash
 nextflow run . \
     -profile test,singularity \
-    --outdir testing/test_profile \
-    --pipelines_testdata_base_path test-data/
+    --outdir testing/test_profile
 ```
 
 ### 1D: Configure Pipeline Parameters
@@ -1118,8 +1112,7 @@ export NXF_VER='26.04.4'
 
 nextflow run . \
     --outdir testing/readmap_test \
-    -profile test,singularity,hpc \
-    --pipelines_testdata_base_path test-data/
+    -profile test,singularity,hpc
 ```
 
 !!! tip "Best Practice"

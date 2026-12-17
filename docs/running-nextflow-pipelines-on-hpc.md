@@ -39,7 +39,7 @@ Participants focused on pipeline development can use [*Writing Bioinformatics Wo
 !!! danger "Do Not Run Nextflow on the Head Node"
     Run all Nextflow commands in an interactive session or a submitted HPC job.
 
-### 2. Stage Directories and Load Modules
+### 2. Stage Directories and Install Software
 
 1. Create and enter a dated working directory:
 
@@ -48,24 +48,29 @@ Participants focused on pipeline development can use [*Writing Bioinformatics Wo
    cd ~/TRAINING/intro_to_nextflow_$(date +%m_%d_%Y)
    ```
 
-2. Install or load the pinned software and set the Nextflow version explicitly. Use a Conda environment, or [**environment modules**](# "Versioned software packages provided on an HPC system") if your cluster provides them:
+2. Install the pinned software and set the Nextflow version explicitly.
 
-    === "Conda / Mamba"
+    Install Nextflow by following the [Nextflow installation guide](https://docs.seqera.io/nextflow/install). Nextflow requires Java 17 or later. The self-install steps are:
 
-        ```bash
-        conda create -n nf-training -c conda-forge -c bioconda nextflow=26.04.4 nf-core=4.0.2
-        conda activate nf-training
-        export NXF_VER='26.04.4'
-        ```
+    ```bash
+    curl -s https://get.nextflow.io | bash
+    chmod +x nextflow
+    mkdir -p $HOME/.local/bin/
+    mv nextflow $HOME/.local/bin/
+    export NXF_VER='26.04.4'   # Run the tested Nextflow version
+    ```
 
-    === "Environment Modules"
+    Ensure `$HOME/.local/bin` is on your `PATH` (e.g. add `export PATH="$PATH:$HOME/.local/bin"` to `~/.bashrc`). `NXF_VER` makes the launcher download and run the pinned version.
 
-        ```bash
-        module load nextflow/26.04.4 nf-core/4.0.2
-        export NXF_VER='26.04.4'
-        ```
+    Install nf-core tools by following the [nf-core tools installation guide](https://nf-co.re/docs/get_started/environment_setup/nf-core-tools), for example with pip in a Python (3.8+) virtual environment:
 
-        Module names and available versions vary by system; run `module avail nextflow` to list them.
+    ```bash
+    python3 -m venv ~/venvs/nf-core
+    source ~/venvs/nf-core/bin/activate
+    pip install nf-core==4.0.2
+    ```
+
+    If your cluster provides [**environment modules**](# "Versioned software packages provided on an HPC system"), `module load nextflow/26.04.4 nf-core/4.0.2` is an alternative. Module names and available versions vary by system; run `module avail nextflow` to list them.
 
 3. Confirm the versions:
 
@@ -77,7 +82,7 @@ Participants focused on pipeline development can use [*Writing Bioinformatics Wo
 4. Direct Nextflow cache and temporary files to scratch storage as described in [Override Cache and Temporary Paths](#override-cache-and-temporary-paths).
 
 !!! warning "Pinned Training Environment"
-    The exercises target Nextflow 26.04.4 and nf-core 4.0.2. Different versions may change command behavior or output. When using environment modules, if module-cache errors occur, rerun the module command with `module --ignore_cache load`.
+    This training was created and tested with Nextflow v26.04.4 and nf-core tools 4.0.2. Different versions may change command behavior or output. When using environment modules, if module-cache errors occur, rerun the module command with `module --ignore_cache load`.
 
 ### 3. Download viralrecon
 
@@ -303,8 +308,7 @@ Except for small development tests, submit production runs to the cluster schedu
     #SBATCH --mem=32G
     #SBATCH --partition=<partition>
 
-    # Activate pinned Nextflow (or: module load nextflow/26.04.4)
-    conda activate nf-training
+    # Nextflow must be on PATH (or: module load nextflow/26.04.4)
     export NXF_VER='26.04.4'
 
     # Run pipeline
@@ -334,8 +338,7 @@ Except for small development tests, submit production runs to the cluster schedu
     #$ -q <queue>
     #$ -cwd
 
-    # Activate pinned Nextflow (or: module load nextflow/26.04.4)
-    conda activate nf-training
+    # Nextflow must be on PATH (or: module load nextflow/26.04.4)
     export NXF_VER='26.04.4'
 
     # Run pipeline
@@ -347,7 +350,7 @@ Except for small development tests, submit production runs to the cluster schedu
     ```
 
 !!! note "Job Resources"
-    Replace the placeholder values and adjust the scheduler resource directives for the analysis. If `conda activate` fails in a batch job, run `eval "$(conda shell.bash hook)"` first.
+    Replace the placeholder values and adjust the scheduler resource directives for the analysis.
 
 ## Override Cache and Temporary Paths
 
@@ -634,23 +637,14 @@ nf-core pipelines download nf-core/viralrecon -r 3.0.0
 
 ## Create a Samplesheet
 
-The training data are four paired-end SARS-CoV-2 shotgun (SISPA) samples from the public [nf-core/test-datasets](https://github.com/nf-core/test-datasets/tree/viralrecon/illumina/sispa) repository. Download them to a local `data/` directory:
-
-```bash
-mkdir -p data
-base='https://raw.githubusercontent.com/nf-core/test-datasets/viralrecon/illumina/sispa'
-for id in SRR11140744 SRR11140746 SRR11140748 SRR11140750; do
-    for read in R1 R2; do
-        curl -fsSL -o "data/${id}_${read}.fastq.gz" "${base}/${id}_${read}.fastq.gz"
-    done
-done
-```
+The training data are four paired-end SARS-CoV-2 shotgun (SISPA) samples from the public [nf-core/test-datasets](https://github.com/nf-core/test-datasets/tree/viralrecon/illumina/sispa) repository. Nothing needs to be downloaded: Nextflow automatically stages remote files referenced by URL (e.g. `https://`) when a task needs them.
 
 viralrecon accepts a [**samplesheet**](# "A comma-separated table describing samples and their input files") with the columns `sample,fastq_1,fastq_2`. Generate the file with shell tools to produce consistent line endings and avoid hidden control characters.
 
 ```bash
+base='https://raw.githubusercontent.com/nf-core/test-datasets/viralrecon/illumina/sispa'
 echo 'sample,fastq_1,fastq_2' > viralrecon_training.csv
-for R1 in "$PWD"/data/*R1.fastq.gz; do R2=${R1/_R1/_R2}; id=$(basename -s _R1.fastq.gz -- "$R1"); printf '%s,%s,%s\n' "$id" "$R1" "$R2"; done >> viralrecon_training.csv
+for id in SRR11140744 SRR11140746 SRR11140748 SRR11140750; do printf '%s,%s,%s\n' "$id" "${base}/${id}_R1.fastq.gz" "${base}/${id}_R2.fastq.gz"; done >> viralrecon_training.csv
 ```
 
 !!! note "Generate Clean CSV Files"
@@ -672,8 +666,7 @@ After the test profile succeeds, run the pinned pipeline with the supplied train
     #SBATCH --mem=32G
     #SBATCH --partition=<partition>
 
-    # Activate pinned Nextflow (or: module load nextflow/26.04.4)
-    conda activate nf-training
+    # Nextflow must be on PATH (or: module load nextflow/26.04.4)
     export NXF_VER='26.04.4'
 
     # Run viralrecon pipeline for Illumina shotgun sequencing
@@ -706,8 +699,7 @@ After the test profile succeeds, run the pinned pipeline with the supplied train
     #$ -q <queue>
     #$ -cwd
 
-    # Activate pinned Nextflow (or: module load nextflow/26.04.4)
-    conda activate nf-training
+    # Nextflow must be on PATH (or: module load nextflow/26.04.4)
     export NXF_VER='26.04.4'
 
     # Run viralrecon pipeline for Illumina shotgun sequencing
@@ -843,7 +835,7 @@ rm -r -- "${SCRATCH}/nextflow"
 
 ## Completion Checklist
 
-- [x] Nextflow and nf-core were installed or loaded at the pinned training versions.
+- [x] Nextflow and nf-core were installed or loaded at the pinned training versions (Nextflow v26.04.4, nf-core tools 4.0.2).
 - [x] Nextflow commands were run from an interactive session or submitted HPC job, not the head node.
 - [x] The pinned viralrecon pipeline and its Singularity containers were downloaded or located.
 - [x] The viralrecon test profile completed successfully.

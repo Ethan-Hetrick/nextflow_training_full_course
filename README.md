@@ -23,7 +23,7 @@ Open <http://127.0.0.1:8000> to preview the site. Run `mkdocs build --strict` to
 
 ## Instructor Setup
 
-*Engineering Production-Ready Nextflow Pipelines* begins from a completed `readmap` pipeline (the result of *Writing Bioinformatics Workflows in Nextflow*). That pipeline lives on the [`readmap` branch](https://github.com/Ethan-Hetrick/nextflow_training_full_course/tree/readmap) of this repository; participants fork the repository (including all branches) and clone that branch. The branch also contains the test data under `test-data/` (paired-end FASTQs in `test-data/viralmetagenome_full/` and the reference in `test-data/genomes/MN908947.3.fasta`, sourced from [nf-core/test-datasets](https://github.com/nf-core/test-datasets/tree/viralrecon)), so `test-data/` must not be listed in its `.gitignore`.
+*Engineering Production-Ready Nextflow Pipelines* begins from a completed `readmap` pipeline (the result of *Writing Bioinformatics Workflows in Nextflow*). That pipeline lives on the [`readmap` branch](https://github.com/Ethan-Hetrick/nextflow_training_full_course/tree/readmap) of this repository; participants fork the repository (including all branches) and clone that branch. The branch stores no test data: `assets/samplesheet_test.csv` and `conf/test.config` reference public FASTQs and the MN908947.3 reference from [nf-core/test-datasets](https://github.com/nf-core/test-datasets/tree/viralrecon) by raw GitHub URL, and Nextflow stages them automatically at runtime.
 
 ## Layout
 

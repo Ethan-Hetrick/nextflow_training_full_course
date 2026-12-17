@@ -20,23 +20,29 @@ In Nextflow 26, these issues are addressed through native *strict syntax*. In ad
 
 ### Software Installation
 
-Install the latest stable release of Nextflow v26 and the latest version of nf-core tools, which is *strict syntax* compliant, with pinned versions. Use whichever method your system supports:
+Install the latest stable release of Nextflow v26 and the latest version of nf-core tools, which is *strict syntax* compliant, with pinned versions. This training was created and tested with Nextflow v26.04.4 and nf-core tools 4.0.2.
 
-=== "Conda / Mamba"
+Install Nextflow by following the [Nextflow installation guide](https://docs.seqera.io/nextflow/install). Nextflow requires Java 17 or later. The self-install steps are:
 
-    ```bash
-    conda create -n nextflow-26 -c conda-forge -c bioconda nextflow=26.04.4 nf-core=4.0.2
-    conda activate nextflow-26
-    ```
+```bash
+curl -s https://get.nextflow.io | bash
+chmod +x nextflow
+mkdir -p $HOME/.local/bin/
+mv nextflow $HOME/.local/bin/
+export NXF_VER='26.04.4'   # Run the tested Nextflow version
+```
 
-=== "Environment Modules"
+Ensure `$HOME/.local/bin` is on your `PATH` (e.g. add `export PATH="$PATH:$HOME/.local/bin"` to `~/.bashrc`). `NXF_VER` makes the launcher download and run the pinned version.
 
-    ```bash
-    module load nextflow/26.04.4
-    module load nf-core/4.0.2
-    ```
+Install nf-core tools by following the [nf-core tools installation guide](https://nf-co.re/docs/get_started/environment_setup/nf-core-tools), for example with pip in a Python (3.8+) virtual environment:
 
-    Module names and available versions vary by HPC system; run `module avail nextflow` to list them.
+```bash
+python3 -m venv ~/venvs/nf-core
+source ~/venvs/nf-core/bin/activate
+pip install nf-core==4.0.2
+```
+
+If your cluster provides [**environment modules**](# "Versioned software packages provided on an HPC system"), `module load nextflow/26.04.4 nf-core/4.0.2` is an alternative. Module names and available versions vary by system; run `module avail nextflow` to list them.
 
 !!! warning
     Always specify a specific software version when installing or loading software. For example, `module load nextflow` will load the system default, which is not static. Not specifying a version undermines the reproducibility of an analysis and greatly increases the chance of unexpected failures in production.

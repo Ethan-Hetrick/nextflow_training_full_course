@@ -73,34 +73,47 @@ The starting point is the completed `readmap` pipeline from [*Writing Bioinforma
     # Clone the fork's readmap branch using the URL copied in the previous step
     git clone -b readmap <CLONE_WITH_SSH_URL> myorg-readmap
     cd myorg-readmap
-
-    # Test data are included in the readmap branch
-    ls test-data/viralmetagenome_full test-data/genomes
     ```
 
 ### Check the Toolchain
 
 ```bash
-# Activate pinned Nextflow and nf-core (or: module load nextflow/26.04.4 nf-core/4.0.2)
-conda activate nf-training
+# Activate pinned nf-core tools (or: module load nextflow/26.04.4 nf-core/4.0.2)
+source ~/venvs/nf-core/bin/activate
 export NXF_VER='26.04.4'
 
 nf-core --version
-./nf-test version
+nf-test version
 nextflow -version
 java -version
 ```
 
-Required versions are nf-core 4.0.2, nf-test 0.9.5, Nextflow 26.04.4, and Java 17.0.18.
-The commands in this workshop use the repository-local `./nf-test` launcher.
+Required versions are nf-core 4.0.2, nf-test 0.9.5, Nextflow 26.04.4, and Java 17.0.18. This training was created and tested with Nextflow v26.04.4. Install Nextflow and nf-core tools by following the [Nextflow installation guide](https://docs.seqera.io/nextflow/install) and the [nf-core tools installation guide](https://nf-co.re/docs/get_started/environment_setup/nf-core-tools), as described in [*Running Nextflow Pipelines on HPC*](running-nextflow-pipelines-on-hpc.md#2-stage-directories-and-install-software).
 
-The canonical starting repository may contain stale test-data paths. In
-`conf/test.config`, confirm the input and reference entries are:
+!!! note "Install nf-test"
+    If `nf-test version` fails, install nf-test 0.9.5 by following the
+    [nf-test installation guide](https://www.nf-test.com/installation/). The
+    install script creates an `nf-test` executable in the current directory;
+    move it to a directory on your `$PATH` (e.g. `~/bin`) so the commands in this
+    workshop work from any directory:
+
+    ```bash
+    curl -fsSL https://get.nf-test.com | bash -s 0.9.5
+    mkdir -p ~/bin && mv nf-test ~/bin/
+    ```
+
+The test profile uses public test data from
+[nf-core/test-datasets](https://github.com/nf-core/test-datasets/tree/viralrecon);
+Nextflow stages the remote files automatically, so no test data is stored in the
+repository. In `conf/test.config`, confirm the input and reference entries are:
 
 ```groovy
-input     = 'assets/samplesheet_test.csv'
-reference = params.pipelines_testdata_base_path + 'genomes/MN908947.3.fasta'
+input     = "${projectDir}/assets/samplesheet_test.csv"
+reference = 'https://raw.githubusercontent.com/nf-core/test-datasets/viralrecon/genome/MN908947.3/primer_schemes/artic/nCoV-2019/V1200/nCoV-2019.reference.fasta'
 ```
+
+`assets/samplesheet_test.csv` lists raw GitHub URLs for four paired-end
+SARS-CoV-2 samples (SRR11140744, SRR11140746, SRR11140748, and SRR11140750).
 
 The `hpc` profile loads `conf/hpc.config`. If the starting repository's copy is not
 for your cluster, replace it with your institutional config from
@@ -113,8 +126,7 @@ Run the starting test and lint checks:
 # Run the test profile
 nextflow run . \
     -profile test,hpc,singularity \
-    --outdir testing/test_1 \
-    --pipelines_testdata_base_path test-data/
+    --outdir testing/test_1
 ```
 
 ```bash
@@ -197,12 +209,12 @@ python -m json.tool assets/schema_input.json >/dev/null
 
 ### Configure the Mixed-Input Test Profile
 
-Keep the existing `test` profile as a network-independent test of the local
-FASTQ inputs. Replace the existing placeholder `test_full` configuration with
-a copy of the repaired local profile, and create its samplesheet:
+Keep the existing `test` profile as a test of FASTQ inputs only. Replace the
+existing placeholder `test_full` configuration with a copy of the FASTQ-only
+profile, and create its samplesheet:
 
 ```bash
-# Copy the existing local-only profile and samplesheet
+# Copy the existing FASTQ-only profile and samplesheet
 cp conf/test.config conf/test_full.config
 cp assets/samplesheet_test.csv assets/samplesheet_test_full.csv
 ```
@@ -217,13 +229,13 @@ echo 'sra_SRR11140746,,,SRR11140746' >> assets/samplesheet_test_full.csv
 ```
 
 `SRR11140744` and `SRR11140746` are real accessions whose FASTQ files are
-also included in the staged test data. The `sra_` prefixes keep the SRA sample
+also listed in the test samplesheet. The `sra_` prefixes keep the SRA sample
 identifiers distinct from the corresponding local-input sample identifiers.
 
 In `conf/test_full.config`, replace the samplesheet entry:
 
 ```groovy
-input = 'assets/samplesheet_test_full.csv'
+input = "${projectDir}/assets/samplesheet_test_full.csv"
 ```
 
 Verify that the existing profile registration is present inside the `profiles`
@@ -241,8 +253,7 @@ following sections, run the mixed local/SRA integration test:
 ```bash
 nextflow run . \
     -profile test_full,hpc,singularity \
-    --outdir testing/test_full \
-    --pipelines_testdata_base_path test-data/
+    --outdir testing/test_full
 ```
 
 ### Install and Configure the SRA Modules
@@ -467,7 +478,7 @@ ch_bam_for_downstream = MAPPING.out.bam
 
 The root-level [`nf-test.config`](https://www.nf-test.com/docs/configuration/)
 already exists in the starting repository and is loaded automatically by
-`./nf-test test`. Replace its contents to define the workshop test location and
+`nf-test test`. Replace its contents to define the workshop test location and
 default profile:
 
 ```groovy title="nf-test.config"
@@ -497,15 +508,13 @@ Add `.nf-test/` and `.nf-test.log` to `.gitignore`. In
 
 ```groovy
 params {
-    pipelines_testdata_base_path = "${projectDir}/test-data/"
-    reference = "${projectDir}/test-data/genomes/MN908947.3.fasta"
+    reference = 'https://raw.githubusercontent.com/nf-core/test-datasets/viralrecon/genome/MN908947.3/primer_schemes/artic/nCoV-2019/V1200/nCoV-2019.reference.fasta'
 }
 ```
 
-Create `tests/samplesheet_test.csv` from the local FASTQ rows in
-`assets/samplesheet_test_full.csv`, replacing each FASTQ path with
-`meta/<FASTQ filename>`. The test will replace `meta/` with the absolute test
-data directory when it creates its temporary samplesheet.
+Create `tests/samplesheet_test.csv` from the header and the FASTQ (URL) rows in
+`assets/samplesheet_test_full.csv`. The FASTQ paths are remote URLs, so the
+test can use the samplesheet directly.
 
 Add the nondeterministic CRAM and CRAI outputs to `tests/.nftignore`; the test
 still snapshots the stable mapping, SAMtools, and MultiQC outputs:
@@ -528,14 +537,8 @@ nextflow_pipeline {
     test("Params: --skip_qc") {
 
         when {
-            def samplesheet = new File(metaDir, 'samplesheet_test.csv')
-            samplesheet.text = new File(projectDir, 'tests/samplesheet_test.csv').text.replace(
-                'meta/',
-                "${projectDir}/test-data/viralmetagenome_full/"
-            )
-
             params {
-                input = samplesheet.absolutePath
+                input = "${projectDir}/tests/samplesheet_test.csv"
                 outdir = "$outputDir"
                 skip_qc = true
             }
@@ -569,14 +572,8 @@ nextflow_pipeline {
         options "-stub"
 
         when {
-            def samplesheet = new File(metaDir, 'samplesheet_test.csv')
-            samplesheet.text = new File(projectDir, 'tests/samplesheet_test.csv').text.replace(
-                'meta/',
-                "${projectDir}/test-data/viralmetagenome_full/"
-            )
-
             params {
-                input = samplesheet.absolutePath
+                input = "${projectDir}/tests/samplesheet_test.csv"
                 outdir = "$outputDir"
                 skip_qc = true
             }
@@ -610,9 +607,9 @@ nextflow_pipeline {
 Create and review the snapshots. Rerun the test:
 
 ```bash
-./nf-test test tests/skip_qc.nf.test --update-snapshot
+nf-test test tests/skip_qc.nf.test --update-snapshot
 git diff -- tests/skip_qc.nf.test.snap
-./nf-test test tests/skip_qc.nf.test
+nf-test test tests/skip_qc.nf.test
 ```
 
 The test verifies the complete pipeline path, not only one process. This is integration testing: it confirms that the `--skip_qc` option still produces a successful workflow without the mapping-QC report.
@@ -624,7 +621,7 @@ The nf-core pipeline template includes [**GitHub Actions**](# "Automated jobs ru
 | Template workflow                    | Purpose                                                                                                                             | Local equivalent used in this workshop                  |
 | ------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------- |
 | `.github/workflows/linting.yml`      | Runs nf-core lint checks automatically for configured repository events, including pull requests.                                  | `nf-core pipelines lint`                                |
-| `.github/workflows/nf-test.yml`      | Runs the pipeline's minimal nf-test suite automatically for pull requests and published releases to detect breaking changes.        | `./nf-test test tests/skip_qc.nf.test`                  |
+| `.github/workflows/nf-test.yml`      | Runs the pipeline's minimal nf-test suite automatically for pull requests and published releases to detect breaking changes.        | `nf-test test tests/skip_qc.nf.test`                  |
 
 The [nf-core lint documentation](https://nf-co.re/docs/nf-core-tools/cli/pipelines/lint) describes the local lint command as running the same checks used in automated continuous integration. The nf-core 4.0.2 [`nf-test.yml` specification](https://nf-co.re/tools/docs/4.0.2/pipeline_lint_tests/actions_nf_test) documents its required triggers and Nextflow-version test matrix.
 
@@ -647,7 +644,7 @@ grep -E 'SRATOOLS_PREFETCH|SRATOOLS_FASTERQDUMP' \
 
 ```bash
 nf-core pipelines schema lint
-./nf-test test tests/skip_qc.nf.test
+nf-test test tests/skip_qc.nf.test
 nf-core pipelines lint --show-passed
 ```
 

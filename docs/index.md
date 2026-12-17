@@ -2,6 +2,9 @@
 
 This collection of hands-on courses teaches how to run, write, and engineer bioinformatics pipelines with [Nextflow](https://www.nextflow.io/) and [nf-core](https://nf-co.re/). The material is site-agnostic: exercises use public test data from [nf-core/test-datasets](https://github.com/nf-core/test-datasets) and public institutional profiles from [nf-core/configs](https://github.com/nf-core/configs), so they can be completed on any Linux workstation or HPC cluster with a container runtime such as Singularity/Apptainer.
 
+!!! info "Tested Version"
+    This training was created and tested with Nextflow v26.04.4 and nf-core tools 4.0.2.
+
 ## Courses
 
 ### [Running Nextflow Pipelines on HPC](running-nextflow-pipelines-on-hpc.md)

@@ -133,7 +133,7 @@ Below is an HPC job submission script template for Nextflow job submission. The 
     #SBATCH --mem=32G         # <-- No need to increase!
     #SBATCH --partition=<partition> # <-- A standard partition that permits long-running jobs
 
-    # Load Nextflow (environment module or Conda environment)
+    # Load Nextflow (environment module, or a self-installed nextflow on PATH)
     module load nextflow/25.10.4 # <-- ALWAYS load a specific software version!
 
     # Force Nextflow to use desired version
@@ -165,7 +165,7 @@ Below is an HPC job submission script template for Nextflow job submission. The 
     #$ -q <queue> # <-- A standard queue that permits long-running jobs
     #$ -cwd
 
-    # Load Nextflow (environment module or Conda environment)
+    # Load Nextflow (environment module, or a self-installed nextflow on PATH)
     module load nextflow/25.10.4 # <-- ALWAYS load a specific software version!
 
     # Force Nextflow to use desired version
